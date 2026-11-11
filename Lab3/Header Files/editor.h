@@ -1,10 +1,11 @@
 #pragma once
 
 #include "framework.h"
-#include "resource.h"
 #include "painter.h"
 
 #include <commctrl.h>
+#include "resource.h"
+
 
 class EDITOR
 {

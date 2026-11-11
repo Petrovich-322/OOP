@@ -16,6 +16,8 @@ class SHAPE
 
 class LINE: virtual public SHAPE
 {
+    protected:
+        void Show(HDC hdc, HPEN hPen, int x1, int y1, int x2, int y2) const;
     public:
         void Show(HDC hdc, HPEN hPen) const override;
 
@@ -32,6 +34,8 @@ class DOT: public SHAPE
 
 class RECTANGLE: virtual public SHAPE
 {    
+    protected:
+        void Show(HDC hdc, HPEN hPen, int x1, int y1, int x2, int y2, HBRUSH hBrush) const;
     public:
         void Show(HDC hdc, HPEN hPen) const override;
 
@@ -40,6 +44,8 @@ class RECTANGLE: virtual public SHAPE
 
 class ELLIPSE: virtual public SHAPE
 {
+    protected:
+        void Show(HDC hdc, HPEN hPen, int x1, int y1, int x2, int y2) const;
     public:
         void Show(HDC hdc, HPEN hPen) const override;
 

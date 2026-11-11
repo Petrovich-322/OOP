@@ -95,41 +95,41 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     switch (message)
     {
-    case WM_CREATE:
-        editor = new EDITOR(hInst);
-        editor->onCreate(hWnd);
-        break;
-    case WM_SIZE:
-        editor->onSize(hWnd);
-        break;
-    case WM_NOTIFY:
-        return editor->onNotify(hWnd, wParam, lParam);
-        break;
-    case WM_COMMAND:
-        editor->onCommand(hWnd, message, wParam, lParam);    
-        break;
-    case WM_PAINT:
-        editor->onPaint(hWnd);
-        break;
-    case WM_LBUTTONDOWN:
-        editor->onLButtonDown(hWnd, wParam, lParam);
-        break;
-    case WM_MOUSEMOVE:
-        editor->onMouseMove(hWnd, wParam, lParam);
-        break;
-    case WM_LBUTTONUP:
-        editor->onLButtonUp(hWnd, wParam, lParam);
-        break;
-    case WM_DESTROY:
-        if(editor != nullptr) 
-        {
-            delete editor;
-            editor = nullptr;
+        case WM_CREATE:
+            editor = new EDITOR(hInst);
+            editor->onCreate(hWnd);
+            break;
+        case WM_SIZE:
+            editor->onSize(hWnd);
+            break;
+        case WM_NOTIFY:
+            return editor->onNotify(hWnd, wParam, lParam);
+            break;
+        case WM_COMMAND:
+            editor->onCommand(hWnd, message, wParam, lParam);    
+            break;
+        case WM_PAINT:
+            editor->onPaint(hWnd);
+            break;
+        case WM_LBUTTONDOWN:
+            editor->onLButtonDown(hWnd, wParam, lParam);
+            break;
+        case WM_MOUSEMOVE:
+            editor->onMouseMove(hWnd, wParam, lParam);
+            break;
+        case WM_LBUTTONUP:
+            editor->onLButtonUp(hWnd, wParam, lParam);
+            break;
+        case WM_DESTROY:
+            if(editor != nullptr) 
+            {
+                delete editor;
+                editor = nullptr;
+            }
+            PostQuitMessage(0);
+            break;
+        default:
+            return DefWindowProc(hWnd, message, wParam, lParam);
         }
-        PostQuitMessage(0);
-        break;
-    default:
-        return DefWindowProc(hWnd, message, wParam, lParam);
-    }
     return 0;
 }
