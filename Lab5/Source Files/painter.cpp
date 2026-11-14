@@ -1,5 +1,7 @@
 #include "painter.h"
 
+#include <memory>
+
 PAINTER& PAINTER::GetInstance()
 {
     static PAINTER instance;
@@ -43,7 +45,6 @@ void PAINTER::SetProtoShape(std::string type)
     if(type == "ellipse") protoShape = &protoEllipse;
     if(type == "line_oo") protoShape = &protoLine_OO;
     if(type == "cube") protoShape = &protoCube;   
-    if(type == "curve") protoShape = &protoCurve;
 }
 
 void PAINTER::StartDrawing(HWND hWnd, int startX, int startY)
@@ -59,12 +60,6 @@ void PAINTER::StartDrawing(HWND hWnd, int startX, int startY)
     shape = protoShape->Clone();
     shape->Set(startX, startY, startX, startY);
 
-    CURVE* curve = dynamic_cast<CURVE*>(shape);
-    if (curve != nullptr)
-    {
-        curve->AddPoint(startX, startY);
-    }
-
     isDrawing = true;
 }
 
@@ -72,15 +67,7 @@ void PAINTER::TempDrawing(HWND hWnd, int endX, int endY)
 {
     if (isDrawing && shape != nullptr)
     {
-        CURVE* curve = dynamic_cast<CURVE*>(shape);
-        if (curve != nullptr)
-        {
-            curve->AddPoint(endX, endY);
-        }
-        else
-        {
-            shape->Set(startX, startY, endX, endY);
-        }
+        shape->Set(startX, startY, endX, endY);
 
         InvalidateRect(hWnd, NULL, FALSE);
     }
@@ -92,16 +79,8 @@ void PAINTER::EndDrawing(HWND hWnd, int endX, int endY)
     {
         if (shapes.size() < MAX_SHAPES)
         {
-            CURVE* curve = dynamic_cast<CURVE*>(shape);
-            
-            if (curve != nullptr)
-            {
-                curve->AddPoint(endX, endY);
-            }
-            else {
-                shape->Set(startX, startY, endX, endY);
-            }
-            
+            shape->Set(startX, startY, endX, endY);
+
             shapes.push_back(shape);
             shape = nullptr;
         }
@@ -161,12 +140,7 @@ static std::string WideToUtf8(const std::wstring& wstr)
 bool PAINTER::SaveToCSV(const std::wstring& filePath) const
 {
     std::ofstream file(std::filesystem::path(filePath), std::ios::out | std::ios::binary);
-    if (!file.is_open())
-    {
-        return false;
-    }
-
-    file.write("\xEF\xBB\xBF", 3);
+    if (!file.is_open()) return false;
 
     file << "ID;Type;X1;Y1;X2;Y2\r\n";
 
@@ -177,6 +151,97 @@ bool PAINTER::SaveToCSV(const std::wstring& filePath) const
             file << (i + 1) << ';' << WideToUtf8(shapes[i]->ToCSV()) << "\r\n";
         }
     }
+
+    return true;
+}
+
+bool PAINTER::LoadFromCSV(const std::wstring& filePath)
+{
+    std::ifstream file(std::filesystem::path(filePath), std::ios::in | std::ios::binary);
+
+    if (!file.is_open()) return false;
+
+    std::string line;
+
+    if (!std::getline(file, line)) return false;
+
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+
+    if (line != "ID;Type;X1;Y1;X2;Y2") return false;
+
+    std::vector<SHAPE*> loadedShapes;
+
+    while (std::getline(file, line))
+    {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+
+        if (line.empty()) continue;
+
+        std::istringstream row(line);
+        std::string fields[6];
+
+        for (int i = 0; i < 6; ++i)
+        {
+            if (!std::getline(row, fields[i], ';')) return false;
+        }
+
+        int id, x1, y1, x2, y2;
+
+        auto parseInt = [](const std::string& text, int& value)
+        {
+            try
+            {
+                size_t pos;
+                value = std::stoi(text, &pos);
+                return pos == text.size();
+            }
+            catch (const std::exception&)
+            {
+                return false;
+            }
+        };
+
+        if (
+            !parseInt(fields[0], id) || id <= 0 ||
+            !parseInt(fields[2], x1) ||
+            !parseInt(fields[3], y1) ||
+            !parseInt(fields[4], x2) ||
+            !parseInt(fields[5], y2))
+        {
+            return false;
+        }
+
+        SHAPE* newShape = nullptr;
+        const std::string& type = fields[1];
+
+        if (type == "dot") newShape = new DOT;
+        else if (type == "line") newShape = new LINE;
+        else if (type == "rectangle") newShape = new RECTANGLE;
+        else if (type == "ellipse") newShape = new ELLIPSE;
+        else if (type == "line_oo") newShape = new LINE_OO;
+        else if (type == "cube") newShape = new CUBE;
+        else return false;
+
+        newShape->Set(x1, y1, x2, y2);
+        loadedShapes.push_back(newShape);
+
+        if (loadedShapes.size() > MAX_SHAPES) return false;
+    }
+
+    if (file.bad()) return false;
+
+    std::vector<SHAPE*> newShapes;
+
+    for (const auto& loaded : loadedShapes) newShapes.push_back(loaded);
+    
+    for (SHAPE* oldShape : shapes) delete oldShape;
+
+    shapes.clear();
+    shapes.swap(newShapes);
+
+    delete shape;
+    shape = nullptr;
+    isDrawing = false;
 
     return true;
 }

@@ -10,8 +10,11 @@
 #define IDD_ABOUTBOX                    110
 #define IDM_ABOUT                       111
 #define IDM_EXIT                        112
-#define IDM_SAVE                        113
 
+
+///Save/Load
+#define IDM_SAVE                        113
+#define IDM_LOAD                        114
 
 ///Shapes
 #define ID_LINE_CHOOSE                 32772
@@ -35,3 +38,5 @@
 #define IDC_TABLE_LIST  1001
 #define IDM_VIEW_TABLE  32780
 #define IDC_SHAPES_COUNT_TEXT 1002
+
+

@@ -20,10 +20,9 @@ class PAINTER
         ELLIPSE protoEllipse;
         LINE_OO protoLine_OO;
         CUBE protoCube;
-        CURVE protoCurve;
 
         SHAPE* shape = nullptr;
-        SHAPE* protoShape = &protoCurve;
+        SHAPE* protoShape = &protoDot;
 
         bool isDrawing = false;
 
@@ -44,6 +43,7 @@ class PAINTER
         void EndDrawing(HWND hWnd, int endX, int endY);
 
         bool SaveToCSV(const std::wstring& filePath) const;
+        bool LoadFromCSV(const std::wstring& filePath);
 
         void DrawAll(HDC hdc) const;
 };

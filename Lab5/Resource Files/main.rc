@@ -6,6 +6,7 @@ BEGIN
     POPUP "&File"
     BEGIN
         MENUITEM "Save",            IDM_SAVE
+        MENUITEM "Load",            IDM_LOAD
         MENUITEM "E&xit",           IDM_EXIT
     END
     POPUP "Tools"

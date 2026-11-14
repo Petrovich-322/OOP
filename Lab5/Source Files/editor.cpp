@@ -36,6 +36,34 @@ void EDITOR::SaveShapesFileDialog(HWND hWnd)
     }
 }
 
+void EDITOR::LoadShapesFileDialog(HWND hWnd)
+{
+    WCHAR fileName[MAX_PATH] = {};
+
+    OPENFILENAMEW ofn;
+    ZeroMemory(&ofn, sizeof(ofn));
+    ofn.lStructSize = sizeof(ofn);
+    ofn.hwndOwner = hWnd;
+    ofn.lpstrFilter = L"CSV Files (*.csv)\0*.csv\0All Files (*.*)\0*.*\0";
+    ofn.lpstrFile = fileName;
+    ofn.nMaxFile = MAX_PATH;
+    ofn.lpstrDefExt = L"csv";
+    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+
+    if (GetOpenFileNameW(&ofn))
+    {
+        if (painter.LoadFromCSV(fileName))
+        {
+            updateTableWindow();
+            InvalidateRect(hWnd, nullptr, TRUE);
+        }
+        else
+        {
+            MessageBoxW(hWnd, L"Failed to load the CSV file.", L"nt", MB_OK | MB_ICONERROR);
+        }
+    }
+}
+
 void EDITOR::onCreate(HWND hWnd)
 {
     TBBUTTON tbButtons[] = 
@@ -138,9 +166,12 @@ LRESULT EDITOR::onCommand(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         case IDM_SAVE:
             SaveShapesFileDialog(hWnd);
             break;
-        ///                                             SHAPES CHOOSE
+        case IDM_LOAD:
+            LoadShapesFileDialog(hWnd);
+            break;
+        ///------------------------------------------------SHAPES CHOOSE
         case ID_DOT_CHOOSE:
-            painter.SetProtoShape("curve");
+            painter.SetProtoShape("dot");
             SetWindowText(hWnd, L"Dot");
             break;
 
@@ -168,7 +199,7 @@ LRESULT EDITOR::onCommand(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             painter.SetProtoShape("cube");
             SetWindowText(hWnd, L"cube");
             break;
-        ///                                         END OF SHAPE CHOOSE
+        ///-----------------------------------------------END OF SHAPE CHOOSE
         case IDM_ABOUT:
             DialogBox(hInst, MAKEINTRESOURCE(IDD_ABOUTBOX), hWnd, AboutDlgProc);
             break;

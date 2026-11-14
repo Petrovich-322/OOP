@@ -92,7 +92,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     EDITOR& editor = EDITOR::GetInstance();
-
+    
     switch (message)
     {
         case WM_CREATE:

@@ -12,7 +12,9 @@ int SHAPE::GetX1() const { return x1; }
 int SHAPE::GetX2() const { return x2; }
 int SHAPE::GetY1() const { return y1; }
 int SHAPE::GetY2() const { return y2; }
+
 bool SHAPE::IsSelected() const { return isSelected; }
+
 void SHAPE::SetIsSelected(bool isSelected)
 {
     this->isSelected = isSelected;
@@ -20,60 +22,17 @@ void SHAPE::SetIsSelected(bool isSelected)
 
 
 
-///CURVE
-
-void CURVE::Show(HDC hdc, HPEN hPen) const 
-{
-    if(points.size() < 2 && !points.empty()) 
-    {
-        SetPixel(hdc, points[0].x, points[0].y, RGB(0, 0, 0));
-        return;
-    }
-    
-    Polyline(hdc, points.data(), (int)points.size());
-}
-
-void CURVE::AddPoint(int x, int y)
-{
-    points.push_back({x, y});
-    if (points.size() == 1)
-    {
-        x1 = x2 = x;
-        y1 = y2 = y;
-    }
-    else
-    {
-        x2 = x;
-        y2 = y;
-    }
-}
-
-std::wstring CURVE::ToCSV() const
-{
-    std::wstring result = std::wstring(GetName()) + L";";
-    for (size_t i = 0; i < points.size(); ++i)
-    {
-        result += std::to_wstring(points[i].x) + L"," + std::to_wstring(points[i].y);
-        if (i + 1 < points.size()) result += L"|";
-    }
-    return result;
-}
-
-SHAPE* CURVE::Clone() const
-{
-    CURVE* copy = new CURVE();
-    copy->points = this->points;
-    copy->x1 = this->x1; copy->y1 = this->y1;
-    copy->x2 = this->x2; copy->y2 = this->y2;
-    return copy;
-}
-
 // LINE
 
 const wchar_t* LINE::GetName() const { return L"line"; }
 
 
 void LINE::Show(HDC hdc, HPEN hPen) const
+{
+    Show(hdc, hPen, x1, y1, x2, y2);
+}
+
+void LINE::Show(HDC hdc, HPEN hPen, int x1, int y1, int x2, int y2) const
 {
     HPEN oldPen = (HPEN)SelectObject(hdc, hPen);
     int oldBkMode = SetBkMode(hdc, TRANSPARENT);
@@ -85,7 +44,6 @@ void LINE::Show(HDC hdc, HPEN hPen) const
     SetBkMode(hdc, oldBkMode);
 }
 
-const wchar_t* CURVE::GetName() const { return L"curve"; }
 
 SHAPE* LINE::Clone() const
 {
@@ -116,13 +74,22 @@ void RECTANGLE::Show(HDC hdc, HPEN hPen) const
 {
     HBRUSH orangeBrush = CreateSolidBrush(RGB(255, 128, 0));
     HBRUSH oldBrush = (HBRUSH)SelectObject(hdc, orangeBrush); 
+
+    Show(hdc, hPen, x1, y1, x2, y2, orangeBrush);
+
+    SelectObject(hdc, oldBrush);
+    DeleteObject(orangeBrush);
+}
+
+void RECTANGLE::Show(HDC hdc, HPEN hPen, int x1, int y1, int x2, int y2, HBRUSH hBrush) const
+{
+    HBRUSH oldBrush = (HBRUSH)SelectObject(hdc, hBrush);
     HPEN oldPen = (HPEN)SelectObject(hdc, hPen);
     
     Rectangle(hdc, x1, y1, x2, y2);
 
     SelectObject(hdc, oldPen);
     SelectObject(hdc, oldBrush);
-    DeleteObject(orangeBrush);
 }
 
 const wchar_t* RECTANGLE::GetName() const { return L"rectangle"; }
@@ -137,6 +104,11 @@ SHAPE* RECTANGLE::Clone() const
 
 
 void ELLIPSE::Show(HDC hdc, HPEN hPen) const
+{
+    Show(hdc, hPen, x1, y1, x2, y2);
+}
+
+void ELLIPSE::Show(HDC hdc, HPEN hPen, int x1, int y1, int x2, int y2) const
 {
     HPEN oldPen = (HPEN)SelectObject(hdc, hPen);
 
@@ -170,12 +142,8 @@ void LINE_OO::Show(HDC hdc, HPEN hPen) const
 
     const int radius = 6;
 
-    ELLIPSE circle;
-    circle.Set(x1, y1, x1 + radius, y1 + radius);
-    circle.Show(hdc, hPen);
-
-    circle.Set(x2, y2, x2 + radius, y2 + radius);
-    circle.Show(hdc, hPen);
+    ELLIPSE::Show(hdc, hPen, x1, y1, x1 + radius, y1 + radius);
+    ELLIPSE::Show(hdc, hPen, x2, y2, x2 + radius, y2 + radius);
 }
 
 const wchar_t* LINE_OO::GetName() const { return L"line_oo"; }
@@ -190,38 +158,21 @@ SHAPE* CUBE::Clone() const
     return new CUBE(*this);
 }
 
-const wchar_t* CUBE::GetName() const { return L"cube"; }
-
 void CUBE::Show(HDC hdc, HPEN hPen) const
 {
     const int dx = (x2 - x1) / 3;
     const int dy = (y2 - y1) / 3;
+    HBRUSH nullBrush = (HBRUSH)GetStockObject(NULL_BRUSH);
+    RECTANGLE::Show(hdc, hPen, x1 + dx, y1, x2, y2 - dy, nullBrush);
 
-    //back rec
-    RECTANGLE backRect;
-    backRect.Set(x1 + dx, y1, x2, y2 - dy);
-    backRect.Show(hdc, hPen);
+    RECTANGLE::Show(hdc, hPen, x1, y1 + dy, x2 - dx, y2, nullBrush);
 
-    //front rec
-    RECTANGLE frontRect;
-    frontRect.Set(x1, y1 + dy, x2 - dx, y2);
-    frontRect.Show(hdc, hPen);
+    LINE::Show(hdc, hPen, x1, y1 + dy, x1 + dx, y1);
+    LINE::Show(hdc, hPen, x2 - dx, y1 + dy, x2, y1);
+    LINE::Show(hdc, hPen, x1, y2, x1 + dx, y2 - dy);
+    LINE::Show(hdc, hPen, x2 - dx, y2, x2, y2 - dy);
 
-
-    LINE edge;
-    // lt
-    edge.Set(x1, y1 + dy, x1 + dx, y1);
-    edge.Show(hdc, hPen);
-
-    // rt
-    edge.Set(x2 - dx, y1 + dy, x2, y1);
-    edge.Show(hdc, hPen);
-
-    // //ld
-    // edge.Set(x1, y2, x1 + dx, y2 - dy);
-    // edge.Show(hdc, hPen);
-
-    // rd
-    edge.Set(x2 - dx, y2, x2, y2 - dy);
-    edge.Show(hdc, hPen);
 }
+
+const wchar_t* CUBE::GetName() const { return L"cube"; }
+

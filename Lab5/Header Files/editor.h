@@ -27,6 +27,7 @@ class EDITOR
         void onLButtonUp(HWND hWnd, WPARAM wParam, LPARAM lParam);
 
         void SaveShapesFileDialog(HWND hWnd);
+        void LoadShapesFileDialog(HWND hWnd);
 
         LRESULT onCommand(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
         LRESULT onNotify(HWND hWnd, WPARAM wParam, LPARAM lParam);

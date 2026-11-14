@@ -1,12 +1,12 @@
 #include "table.h"
 
-static HWND hTableDlg = NULL;
+static HWND hTableDlg = nullptr;
 static int prevSelectedIndex = -1;
 
 static INT_PTR CALLBACK TableBox(HWND hTb, UINT message, WPARAM wParam, LPARAM lParam)
 {
 	PAINTER& painter = PAINTER::GetInstance();
-    const auto& shapes = painter.GetShapes();
+    auto& shapes = painter.GetShapes();
     
 	switch(message)
 	{
@@ -16,7 +16,6 @@ static INT_PTR CALLBACK TableBox(HWND hTb, UINT message, WPARAM wParam, LPARAM l
                 updateTableWindow();
                 return (INT_PTR)TRUE;
             }
-            break;   
         case WM_NOTIFY:
             {
                 LPNMHDR lpnmhdr = (LPNMHDR)lParam;
@@ -54,7 +53,7 @@ static INT_PTR CALLBACK TableBox(HWND hTb, UINT message, WPARAM wParam, LPARAM l
             break;
 		case WM_CLOSE:
             DestroyWindow(hTb);
-            hTableDlg = NULL;
+            hTableDlg = nullptr;
 			return TRUE;
 	}
 
@@ -63,7 +62,7 @@ static INT_PTR CALLBACK TableBox(HWND hTb, UINT message, WPARAM wParam, LPARAM l
 
 void updateTableWindow()
 {
-    if (hTableDlg == NULL)
+    if (hTableDlg == nullptr)
         return;
 
     PAINTER& painter = PAINTER::GetInstance();
@@ -74,7 +73,7 @@ void updateTableWindow()
     SetDlgItemTextW(hTableDlg, IDC_SHAPES_COUNT_TEXT, textBuffer);
 
     HWND hListView = GetDlgItem(hTableDlg, IDC_TABLE_LIST);
-    if (hListView == NULL)
+    if (hListView == nullptr)
         return;
 
     SendMessage(hListView, WM_SETREDRAW, FALSE, 0);
@@ -94,7 +93,8 @@ void updateTableWindow()
         lvi.pszText = buf;
         ListView_InsertItem(hListView, &lvi);
 
-        ListView_SetItemText(hListView, i, 1, (LPWSTR)shapes[i]->GetName());
+        wsprintfW(buf, L"%s", shapes[i]->GetName());
+        ListView_SetItemText(hListView, i, 1, buf);
 
         wsprintfW(buf, L"%d", shapes[i]->GetX1());
         ListView_SetItemText(hListView, i, 2, buf);
@@ -108,7 +108,8 @@ void updateTableWindow()
         wsprintfW(buf, L"%d", shapes[i]->GetY2());
         ListView_SetItemText(hListView, i, 5, buf);
         
-        ListView_SetItemText(hListView, (int)i, 6, (LPWSTR)L"[ X ]");
+        wsprintfW(buf, L"%s", L"[ X ]");
+        ListView_SetItemText(hListView, i, 6, buf);
     }
 
     SendMessage(hListView, WM_SETREDRAW, TRUE, 0);
@@ -139,16 +140,16 @@ void initTableColumns(HWND hTb)
 
 HWND tableBoxFunc (HWND hWnd)
 {
-	if (hTableDlg != NULL)
+	if (hTableDlg != nullptr)
     {
         SetFocus(hTableDlg);
         return hTableDlg;
     }
-	HINSTANCE hInstance = GetModuleHandle(NULL);
+	HINSTANCE hInstance = GetModuleHandle(nullptr);
 
 	hTableDlg = CreateDialogW(hInstance, MAKEINTRESOURCEW(IDD_TABLEBOX), hWnd, TableBox);
 
-	if (hTableDlg != NULL)
+	if (hTableDlg != nullptr)
     {
         ShowWindow(hTableDlg, SW_SHOW);
         UpdateWindow(hTableDlg);

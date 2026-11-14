@@ -1,7 +1,5 @@
 #pragma once
 #include "framework.h"
-#include <vector>
-#include <format>
 
 class SHAPE
 {
@@ -24,7 +22,7 @@ class SHAPE
         virtual const wchar_t* GetName() const = 0;
         virtual void Show(HDC hdc, HPEN hPen) const = 0;
 
-        virtual std::wstring ToCSV() const
+        std::wstring ToCSV() const
         {
             return std::wstring(GetName()) + L";" +
                 std::to_wstring(x1) + L";" +
@@ -34,26 +32,10 @@ class SHAPE
         }
 };
 
-class CURVE: virtual public SHAPE
-{
-    private:
-        std::vector<POINT> points;
-    public:
-        CURVE() = default;
-
-        void Show(HDC hdc, HPEN hPen) const override;
-        
-        SHAPE* Clone() const override;
-
-        const wchar_t* GetName() const override;
-
-        std::wstring ToCSV() const override;
-
-        void AddPoint(int x, int y);
-};
-
 class LINE: virtual public SHAPE
 {
+    protected:
+        void Show(HDC hdc, HPEN hPen, int x1, int y1, int x2, int y2) const;
     public:
         void Show(HDC hdc, HPEN hPen) const override;
 
@@ -73,7 +55,9 @@ class DOT: public SHAPE
 };
 
 class RECTANGLE: virtual public SHAPE
-{    
+{
+    protected:
+        void Show(HDC hdc, HPEN hPen, int x1, int y1, int x2, int y2, HBRUSH hBrush) const;
     public:
         void Show(HDC hdc, HPEN hPen) const override;
 
@@ -84,6 +68,8 @@ class RECTANGLE: virtual public SHAPE
 
 class ELLIPSE: virtual public SHAPE
 {
+    protected:
+        void Show(HDC hdc, HPEN hPen, int x1, int y1, int x2, int y2) const;
     public:
         void Show(HDC hdc, HPEN hPen) const override;
 
