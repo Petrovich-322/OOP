@@ -191,9 +191,8 @@ bool PAINTER::LoadFromCSV(const std::wstring& filePath)
         {
             try
             {
-                size_t pos;
-                value = std::stoi(text, &pos);
-                return pos == text.size();
+                value = std::stoi(text);
+                return true;
             }
             catch (const std::exception&)
             {
@@ -229,15 +228,11 @@ bool PAINTER::LoadFromCSV(const std::wstring& filePath)
     }
 
     if (file.bad()) return false;
-
-    std::vector<SHAPE*> newShapes;
-
-    for (const auto& loaded : loadedShapes) newShapes.push_back(loaded);
     
     for (SHAPE* oldShape : shapes) delete oldShape;
 
     shapes.clear();
-    shapes.swap(newShapes);
+    shapes.swap(loadedShapes);
 
     delete shape;
     shape = nullptr;
