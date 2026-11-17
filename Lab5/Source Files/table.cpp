@@ -62,8 +62,7 @@ static INT_PTR CALLBACK TableBox(HWND hTb, UINT message, WPARAM wParam, LPARAM l
 
 void updateTableWindow()
 {
-    if (hTableDlg == nullptr)
-        return;
+    if (hTableDlg == nullptr) return;
 
     PAINTER& painter = PAINTER::GetInstance();
     const auto& shapes = painter.GetShapes();
@@ -93,7 +92,7 @@ void updateTableWindow()
         lvi.pszText = buf;
         ListView_InsertItem(hListView, &lvi);
 
-        wsprintfW(buf, L"%s", shapes[i]->GetName());
+        wsprintfW(buf, L"%s", shapes[i]->WGetName());
         ListView_SetItemText(hListView, i, 1, buf);
 
         wsprintfW(buf, L"%d", shapes[i]->GetX1());

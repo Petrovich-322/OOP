@@ -24,7 +24,8 @@ void SHAPE::SetIsSelected(bool isSelected)
 
 // LINE
 
-const wchar_t* LINE::GetName() const { return L"line"; }
+const std::string LINE::GetName() const { return "line"; }
+const wchar_t* LINE::WGetName() const { return L"line"; }
 
 
 void LINE::Show(HDC hdc, HPEN hPen) const
@@ -58,7 +59,8 @@ void DOT::Show(HDC hdc, HPEN hPen) const
 }
 
 
-const wchar_t* DOT::GetName() const { return L"dot"; }
+const std::string DOT::GetName() const { return "dot"; }
+const wchar_t* DOT::WGetName() const { return L"dot"; }
 
 SHAPE* DOT::Clone() const
 {
@@ -92,7 +94,8 @@ void RECTANGLE::Show(HDC hdc, HPEN hPen, int x1, int y1, int x2, int y2, HBRUSH 
     SelectObject(hdc, oldBrush);
 }
 
-const wchar_t* RECTANGLE::GetName() const { return L"rectangle"; }
+const std::string RECTANGLE::GetName() const { return "rectangle"; }
+const wchar_t* RECTANGLE::WGetName() const { return L"rectangle"; }
 
 SHAPE* RECTANGLE::Clone() const
 {
@@ -120,7 +123,8 @@ void ELLIPSE::Show(HDC hdc, HPEN hPen, int x1, int y1, int x2, int y2) const
     SelectObject(hdc, oldPen);
 }
 
-const wchar_t* ELLIPSE::GetName() const { return L"ellipse"; }
+const std::string ELLIPSE::GetName() const { return "ellipse"; }
+const wchar_t* ELLIPSE::WGetName() const { return L"ellipse"; }
 
 SHAPE* ELLIPSE::Clone() const
 {
@@ -146,7 +150,8 @@ void LINE_OO::Show(HDC hdc, HPEN hPen) const
     ELLIPSE::Show(hdc, hPen, x2, y2, x2 + radius, y2 + radius);
 }
 
-const wchar_t* LINE_OO::GetName() const { return L"line_oo"; }
+const std::string LINE_OO::GetName() const { return "line_oo"; }
+const wchar_t* LINE_OO::WGetName() const { return L"line_oo"; }
 
 
 
@@ -174,5 +179,6 @@ void CUBE::Show(HDC hdc, HPEN hPen) const
 
 }
 
-const wchar_t* CUBE::GetName() const { return L"cube"; }
+const std::string CUBE::GetName() const { return "cube"; }
+const wchar_t* CUBE::WGetName() const { return L"cube"; }
 

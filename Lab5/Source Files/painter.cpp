@@ -127,16 +127,6 @@ void PAINTER::DrawAll(HDC hdc) const
     DeleteObject(defPen);
 }
 
-static std::string WideToUtf8(const std::wstring& wstr)
-{
-    if (wstr.empty()) return {};
-    int size = WideCharToMultiByte(CP_UTF8, 0, wstr.data(), (int)wstr.size(), nullptr, 0, nullptr, nullptr);
-    if (size <= 0) return {};
-    std::string result(size, 0);
-    WideCharToMultiByte(CP_UTF8, 0, wstr.data(), (int)wstr.size(), &result[0], size, nullptr, nullptr);
-    return result;
-}
-
 bool PAINTER::SaveToCSV(const std::wstring& filePath) const
 {
     std::ofstream file(std::filesystem::path(filePath), std::ios::out | std::ios::binary);
@@ -148,12 +138,25 @@ bool PAINTER::SaveToCSV(const std::wstring& filePath) const
     {
         if (shapes[i] != nullptr)
         {
-            file << (i + 1) << ';' << WideToUtf8(shapes[i]->ToCSV()) << "\r\n";
+            file << (i + 1) << ';' << shapes[i]->ToCSV() << "\r\n";
         }
     }
 
     return true;
 }
+
+bool parseInt (const std::string& text, int& value)
+{
+    try
+    {
+        value = std::stoi(text);
+        return true;
+    }
+    catch (const std::exception&)
+    {
+        return false;
+    }
+};
 
 bool PAINTER::LoadFromCSV(const std::wstring& filePath)
 {
@@ -186,19 +189,6 @@ bool PAINTER::LoadFromCSV(const std::wstring& filePath)
         }
 
         int id, x1, y1, x2, y2;
-
-        auto parseInt = [](const std::string& text, int& value)
-        {
-            try
-            {
-                value = std::stoi(text);
-                return true;
-            }
-            catch (const std::exception&)
-            {
-                return false;
-            }
-        };
 
         if (
             !parseInt(fields[0], id) || id <= 0 ||

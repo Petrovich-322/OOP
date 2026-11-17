@@ -19,16 +19,17 @@ class SHAPE
         bool IsSelected() const;
         void SetIsSelected(bool isSelected);
         virtual SHAPE* Clone() const = 0;
-        virtual const wchar_t* GetName() const = 0;
+        virtual const std::string GetName() const = 0;
+        virtual const wchar_t* WGetName() const = 0;
         virtual void Show(HDC hdc, HPEN hPen) const = 0;
 
-        std::wstring ToCSV() const
+        std::string ToCSV() const
         {
-            return std::wstring(GetName()) + L";" +
-                std::to_wstring(x1) + L";" +
-                std::to_wstring(y1) + L";" +
-                std::to_wstring(x2) + L";" +
-                std::to_wstring(y2);
+            return GetName() + ";" +
+                std::to_string(x1) + ";" +
+                std::to_string(y1) + ";" +
+                std::to_string(x2) + ";" +
+                std::to_string(y2);
         }
 };
 
@@ -41,7 +42,8 @@ class LINE: virtual public SHAPE
 
         SHAPE* Clone() const override;
 
-        const wchar_t* GetName() const override;
+        const std::string GetName() const override;
+        const wchar_t* WGetName() const override;
 };
 
 class DOT: public SHAPE
@@ -51,7 +53,8 @@ class DOT: public SHAPE
 
         SHAPE* Clone() const override;
 
-        const wchar_t* GetName() const override;
+        const std::string GetName() const override;
+        const wchar_t* WGetName() const override;
 };
 
 class RECTANGLE: virtual public SHAPE
@@ -63,7 +66,8 @@ class RECTANGLE: virtual public SHAPE
 
         SHAPE* Clone() const override;
 
-        const wchar_t* GetName() const override;
+        const std::string GetName() const override;
+        const wchar_t* WGetName() const override;
 };
 
 class ELLIPSE: virtual public SHAPE
@@ -75,7 +79,8 @@ class ELLIPSE: virtual public SHAPE
 
         SHAPE* Clone() const override;
 
-        const wchar_t* GetName() const override;
+        const std::string GetName() const override;
+        const wchar_t* WGetName() const override;
 };
 
 class LINE_OO: public LINE, public ELLIPSE
@@ -85,7 +90,8 @@ class LINE_OO: public LINE, public ELLIPSE
   
         SHAPE* Clone() const override;
 
-        const wchar_t* GetName() const override;
+        const std::string GetName() const override;
+        const wchar_t* WGetName() const override;
 };
 
 class CUBE: public RECTANGLE, public LINE
@@ -95,5 +101,6 @@ class CUBE: public RECTANGLE, public LINE
   
         SHAPE* Clone() const override;
 
-        const wchar_t* GetName() const override;
+        const std::string GetName() const override;
+        const wchar_t* WGetName() const override;
 };
