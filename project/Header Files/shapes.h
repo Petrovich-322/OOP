@@ -16,10 +16,19 @@ struct Face {
     COLORREF color;
 };
 
-struct ProjectedFace {
-    POINT points[3];
-    double averageZ;
-    COLORREF color;
+class Camera {
+    private:
+        double angleX;
+        double angleY;
+        double distanceZ;
+
+    public:
+        Camera();
+        void Rotate(double dx, double dy);
+        void Zoom(double amount);
+        double GetAngleX() const;
+        double GetAngleY() const;
+        double GetDistance() const;
 };
 
 class Shape3D {
@@ -27,29 +36,18 @@ class Shape3D {
         std::vector<Vertex3D> vertices;
         std::vector<Edge> edges;
         std::vector<Face> faces;
-        
-        double angleX;
-        double angleY;
-        double distanceZ;
 
     public:
-        explicit Shape3D(double startZ = 500.0);
         virtual ~Shape3D() = default;
-
-        void Rotate(double dx, double dy);
-        void Zoom(double amount);
-        void Draw(HDC hdc, int centerX, int centerY) const;
-};
+        void Draw(HDC hdc, int centerX, int centerY, const Camera& camera) const;
+    };
 
 class Pyramid : public Shape3D {
     public:
         Pyramid();
-    };
+};
 
 class Cube : public Shape3D {
     public:
         Cube();
 };
-
-
-

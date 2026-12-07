@@ -4,43 +4,25 @@
 
 Cube cube;
 Pyramid pyramid;
+Camera camera;
 Shape3D* currentShape = &cube;
 
 LRESULT CALLBACK WndProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
     switch (message) {
-        case WM_KEYDOWN:
+    case WM_KEYDOWN:
         switch (wParam) {
-            case '1': 
-                currentShape = &cube; 
-                break;
-            case '2': 
-                currentShape = &pyramid; 
-                break;
-            
-            case VK_LEFT: 
-                currentShape->Rotate(0.0, -0.05); 
-                break;
-            case VK_RIGHT: 
-                currentShape->Rotate(0.0, 0.05); 
-                break;
-            case VK_UP: 
-                currentShape->Rotate(-0.05, 0.0); 
-                break;
-            case VK_DOWN: 
-                currentShape->Rotate(0.05, 0.0); 
-                break;
-            
-            case VK_ADD:
-                case VK_OEM_PLUS: 
-                    currentShape->Zoom(-20.0); 
-                    break;
-                case VK_SUBTRACT:
-                    case VK_OEM_MINUS: currentShape->Zoom(20.0); 
-                    break;
-            
-            default: return 0;
+        case '1': currentShape = &cube; break;
+        case '2': currentShape = &pyramid; break;
+        case VK_LEFT: camera.Rotate(0.0, -0.05); break;
+        case VK_RIGHT: camera.Rotate(0.0, 0.05); break;
+        case VK_UP: camera.Rotate(-0.05, 0.0); break;
+        case VK_DOWN: camera.Rotate(0.05, 0.0); break;
+        case VK_ADD:
+        case VK_OEM_PLUS: camera.Zoom(-20.0); break;
+        case VK_SUBTRACT:
+        case VK_OEM_MINUS: camera.Zoom(20.0); break;
+        default: return 0;
         }
-        
         InvalidateRect(window, nullptr, TRUE);
         return 0;
 
@@ -49,9 +31,8 @@ LRESULT CALLBACK WndProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam
         HDC hdc = BeginPaint(window, &paint);
         RECT client;
         GetClientRect(window, &client);
-        
-        currentShape->Draw(hdc, (client.right - client.left) / 2, (client.bottom - client.top) / 2);
-        
+        currentShape->Draw(hdc, (client.right - client.left) / 2,
+                           (client.bottom - client.top) / 2, camera);
         EndPaint(window, &paint);
         return 0;
     }
@@ -75,17 +56,14 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand) {
     windowClass.lpszClassName = L"3DRendererClass";
 
     if (!RegisterClassExW(&windowClass)) return 1;
-
     HWND window = CreateWindowW(
         windowClass.lpszClassName, L"3D Рендер — 1: куб, 2: піраміда",
         WS_OVERLAPPEDWINDOW, 100, 100, 800, 600,
-        nullptr, nullptr, instance, nullptr);   
-    
+        nullptr, nullptr, instance, nullptr);
     if (!window) return 1;
 
     ShowWindow(window, showCommand);
     UpdateWindow(window);
-
     MSG message{};
     while (GetMessageW(&message, nullptr, 0, 0) > 0) {
         TranslateMessage(&message);
@@ -93,4 +71,3 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand) {
     }
     return static_cast<int>(message.wParam);
 }
-
