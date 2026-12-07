@@ -2,19 +2,17 @@
 
 static HWND hTableDlg = nullptr;
 static int prevSelectedIndex = -1;
+static TableCallbacks tableCallbacks;
 
 static INT_PTR CALLBACK TableBox(HWND hTb, UINT message, WPARAM wParam, LPARAM lParam)
-{
-	PAINTER& painter = PAINTER::GetInstance();
-    auto& shapes = painter.GetShapes();
-    
+{   
 	switch(message)
 	{
 		case WM_INITDIALOG:
             {
                 initTableColumns(hTb);
                 updateTableWindow();
-                return (INT_PTR)TRUE;
+                return TRUE;
             }
         case WM_NOTIFY:
             {
@@ -25,35 +23,47 @@ static INT_PTR CALLBACK TableBox(HWND hTb, UINT message, WPARAM wParam, LPARAM l
                     LPNMITEMACTIVATE pnmItem = (LPNMITEMACTIVATE)lParam;
                     int rowIndex = pnmItem->iItem;
                     int colIndex = pnmItem->iSubItem;
-                    if(prevSelectedIndex != -1)
+                    
+                    if(rowIndex == -1 || colIndex == -1)
                     {
-                        shapes[prevSelectedIndex]->SetIsSelected(false);
+                        if(tableCallbacks.onSelect)
+                        {
+                            tableCallbacks.onSelect(-1);
+                        }
                     }
+
                     if(rowIndex != -1)
                     {
                         if(colIndex == 6)
                         {
-                            painter.RemoveShapeByIndex(rowIndex);
-                            updateTableWindow();
+                            if(tableCallbacks.onDelete)
+                            {
+                                tableCallbacks.onDelete(rowIndex);
+                                updateTableWindow();
+                            }
                         }
 
                         else if (colIndex != -1)
                         {
-                            prevSelectedIndex = rowIndex;
-                            shapes[rowIndex]->SetIsSelected(true);
+                            if(prevSelectedIndex != rowIndex)
+                            {
+                                prevSelectedIndex = rowIndex;
+                                tableCallbacks.onSelect(rowIndex);
+                            }
                         }
                     }
                     
                     HWND hMainWnd = GetParent(hTb);
                     InvalidateRect(hMainWnd, NULL, TRUE);
                     
-                    return (INT_PTR)TRUE;
+                    return TRUE;
                 }
             }
             break;
 		case WM_CLOSE:
             DestroyWindow(hTb);
             hTableDlg = nullptr;
+            prevSelectedIndex = -1;
 			return TRUE;
 	}
 
@@ -62,13 +72,12 @@ static INT_PTR CALLBACK TableBox(HWND hTb, UINT message, WPARAM wParam, LPARAM l
 
 void updateTableWindow()
 {
-    if (hTableDlg == nullptr) return;
+    if (hTableDlg == nullptr || !tableCallbacks.getRows) return;
 
-    PAINTER& painter = PAINTER::GetInstance();
-    const auto& shapes = painter.GetShapes();
+    const std::vector<ShapeRow> rows = tableCallbacks.getRows();
 
     WCHAR textBuffer[64];
-    wsprintfW(textBuffer, L"Shapes count: %d", shapes.size());
+    wsprintfW(textBuffer, L"Shapes count: %d", rows.size());
     SetDlgItemTextW(hTableDlg, IDC_SHAPES_COUNT_TEXT, textBuffer);
 
     HWND hListView = GetDlgItem(hTableDlg, IDC_TABLE_LIST);
@@ -81,9 +90,9 @@ void updateTableWindow()
     LVITEMW lvi = { 0 };
     WCHAR buf[32];
 
-    for (size_t i = 0; i < shapes.size(); ++i)
+    for (size_t i = 0; i < rows.size(); ++i)
     {
-        if (shapes[i] == nullptr) continue;
+        const ShapeRow& row = rows[i];
 
         wsprintfW(buf, L"%d", i + 1);
         lvi.mask = LVIF_TEXT;
@@ -92,19 +101,19 @@ void updateTableWindow()
         lvi.pszText = buf;
         ListView_InsertItem(hListView, &lvi);
 
-        wsprintfW(buf, L"%s", shapes[i]->WGetName());
+        wsprintfW(buf, L"%s", row.name);
         ListView_SetItemText(hListView, i, 1, buf);
 
-        wsprintfW(buf, L"%d", shapes[i]->GetX1());
+        wsprintfW(buf, L"%d", row.x1);
         ListView_SetItemText(hListView, i, 2, buf);
 
-        wsprintfW(buf, L"%d", shapes[i]->GetY1());
+        wsprintfW(buf, L"%d", row.y1);
         ListView_SetItemText(hListView, i, 3, buf);
 
-        wsprintfW(buf, L"%d", shapes[i]->GetX2());
+        wsprintfW(buf, L"%d", row.x2);
         ListView_SetItemText(hListView, i, 4, buf);
 
-        wsprintfW(buf, L"%d", shapes[i]->GetY2());
+        wsprintfW(buf, L"%d", row.y2);
         ListView_SetItemText(hListView, i, 5, buf);
         
         wsprintfW(buf, L"%s", L"[ X ]");
@@ -137,11 +146,14 @@ void initTableColumns(HWND hTb)
     }
 }
 
-HWND tableBoxFunc (HWND hWnd)
+HWND tableBoxFunc (HWND hWnd, TableCallbacks callbacks)
 {
+    tableCallbacks = callbacks;
+
 	if (hTableDlg != nullptr)
     {
         SetFocus(hTableDlg);
+        updateTableWindow();
         return hTableDlg;
     }
 	HINSTANCE hInstance = GetModuleHandle(nullptr);

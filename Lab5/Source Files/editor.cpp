@@ -160,9 +160,52 @@ LRESULT EDITOR::onCommand(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     switch (wmId)
     {
         case ID_TABLE_OPEN:
-            tableBoxFunc(hWnd);
+        {
+            TableCallbacks callbacks;
+
+            callbacks.getRows = [this]()
+            {
+                std::vector<ShapeRow> rows;
+                const auto& shapes = painter.GetShapes();
+
+                for (const SHAPE* shape : shapes)
+                {
+                    if (!shape) continue;
+
+                    rows.push_back({
+                        shape->WGetName(),
+                        shape->GetX1(),
+                        shape->GetY1(),
+                        shape->GetX2(),
+                        shape->GetY2()
+                    });
+                }
+
+                return rows;
+            };
+
+            callbacks.onSelect = [this](size_t selectedIndex)
+            {
+                const auto& shapes = painter.GetShapes();
+
+                for (size_t i = 0; i < shapes.size(); ++i)
+                {
+                    if (shapes[i])
+                    {
+                        shapes[i]->SetIsSelected(i == selectedIndex);
+                    }
+                }
+            };
+
+            callbacks.onDelete = [this](size_t index)
+            {
+                painter.RemoveShapeByIndex(index);
+            };
+
+            tableBoxFunc(hWnd, callbacks);
             updateTableWindow();
             break;
+        }
         case IDM_SAVE:
             SaveShapesFileDialog(hWnd);
             break;

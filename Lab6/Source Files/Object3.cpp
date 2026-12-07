@@ -8,7 +8,6 @@
 
 HINSTANCE hInst;
 WCHAR szTitle[MAX_LOADSTRING];
-WCHAR szWindowClass[MAX_LOADSTRING];
 
 HWND hList = nullptr;
 
@@ -17,19 +16,10 @@ std::vector<double> ReadDataFromClipboard();
 std::vector<double> data;
 
 
-ATOM                MyRegisterClass(HINSTANCE hInstance);
-BOOL                InitInstance(HINSTANCE, int);
 LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
-INT_PTR CALLBACK    About(HWND, UINT, WPARAM, LPARAM);
 
-int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
-                     _In_opt_ HINSTANCE hPrevInstance,
-                     _In_ LPWSTR    lpCmdLine,
-                     _In_ int       nCmdShow)
-{
-    UNREFERENCED_PARAMETER(hPrevInstance);
-    UNREFERENCED_PARAMETER(lpCmdLine);
-
+int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
+    hInst = hInstance;
     data = ReadDataFromClipboard();
 
     INITCOMMONCONTROLSEX icex;
@@ -38,100 +28,72 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     InitCommonControlsEx(&icex);
 
     LoadStringW(hInstance, IDS_OBJECT3_TITLE, szTitle, MAX_LOADSTRING);
-    LoadStringW(hInstance, IDC_LAB1, szWindowClass, MAX_LOADSTRING);
-    MyRegisterClass(hInstance);
-    
-    if (!InitInstance (hInstance, nCmdShow))
-    {
-        return FALSE;
-    }
+    WNDCLASSEXW wcex = { sizeof(wcex) };
+    wcex.style = CS_HREDRAW | CS_VREDRAW;
+    wcex.lpfnWndProc = WndProc;
+    wcex.hInstance = hInstance;
+    wcex.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    wcex.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+    wcex.lpszClassName = L"Object3";
+    RegisterClassExW(&wcex);
 
-    HACCEL hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_LAB1));
+    HWND hWnd = CreateWindowW(
+        L"Object3", 
+        szTitle, 
+        WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+        CW_USEDEFAULT, 
+        0, 600, 400, NULL, 
+        NULL, hInstance, NULL
+    );
+    if (!hWnd) return FALSE;
+    ShowWindow(hWnd, nCmdShow);
+    UpdateWindow(hWnd);
 
     MSG msg;
-
-    while (GetMessage(&msg, nullptr, 0, 0))
-    {
-        if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
-        {
-            TranslateMessage(&msg);
-            DispatchMessage(&msg);
-        }
+    while (GetMessageW(&msg, nullptr, 0, 0)) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
     }
-
-    return (int) msg.wParam;
-}
-
-ATOM MyRegisterClass(HINSTANCE hInstance)
-{
-    WNDCLASSEXW wcex;
-
-    wcex.cbSize = sizeof(WNDCLASSEX);
-
-    wcex.style          = CS_HREDRAW | CS_VREDRAW;
-    wcex.lpfnWndProc    = WndProc;
-    wcex.cbClsExtra     = 0;
-    wcex.cbWndExtra     = 0;
-    wcex.hInstance      = hInstance;
-    wcex.hCursor        = LoadCursor(nullptr, IDC_ARROW);
-    wcex.hbrBackground  = (HBRUSH)(COLOR_WINDOW+1);
-    wcex.lpszMenuName   = nullptr;
-    wcex.lpszClassName  = szWindowClass;
-    wcex.hIcon          = LoadIcon(nullptr, IDI_APPLICATION);
-    wcex.hIconSm        = LoadIcon(nullptr, IDI_APPLICATION);
-
-    return RegisterClassExW(&wcex);
-}
-
-BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
-{
-   hInst = hInstance;
-
-   HWND hWnd = CreateWindowW(szWindowClass, szTitle, WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
-      CW_USEDEFAULT, 0, 600, 400, nullptr, nullptr, hInstance, nullptr);
-
-   if (!hWnd)
-   {
-      return FALSE;
-   }
-
-   ShowWindow(hWnd, nCmdShow);
-   UpdateWindow(hWnd);
-
-   return 1;
+    return (int)msg.wParam;
 }
 
 std::vector<double> ReadDataFromClipboard()
 {
     std::vector<double> data;
-    
-    if (OpenClipboard(nullptr))
-    {
-        HANDLE hMem = GetClipboardData(CF_UNICODETEXT);
-        if (hMem != nullptr)
-        {
-            wchar_t* pText = (wchar_t*)GlobalLock(hMem);
-            if (pText != nullptr)
-            {
-                std::wstring text(pText);
-                GlobalUnlock(hMem); 
 
-                std::wstringstream wss(text);
-                std::wstring line;
-                while (std::getline(wss, line, L'\n'))
+    for(int i=0; i<10; i++){
+        if (OpenClipboard(nullptr))
+        {
+            HANDLE hMem = GetClipboardData(CF_UNICODETEXT);
+            if (hMem != nullptr)
+            {
+                wchar_t* pText = (wchar_t*)GlobalLock(hMem);
+                if (pText != nullptr)
                 {
-                    if (!line.empty())
+                    std::wstring text(pText);
+                    GlobalUnlock(hMem); 
+
+                    std::wstringstream wss(text);
+                    std::wstring line;
+                    while (std::getline(wss, line, L'\n'))
                     {
-                        try {
-                            data.push_back(std::stod(line));
+                        if (!line.empty())
+                        {
+                            try {
+                                data.push_back(std::stod(line));
+                            }
+                            catch (...) {}
                         }
-                        catch (...) {}
                     }
                 }
             }
+            CloseClipboard();
+            return data;
+        } else {
+            Sleep(10);
         }
-        CloseClipboard();
     }
+
     return data;
 }
 
@@ -143,12 +105,13 @@ void DrawData(HDC hdc, RECT& rect, const std::vector<double>& data)
     int width = (rect.right - rect.left) - 2 * margin;
     int height = (rect.bottom - rect.top) - 2 * margin;
 
-    double minY = data[0];
-    double maxY = data[0];
+    double minY = 0.0;
+    double maxY = 0.0;
     for (double val : data) {
         if (val < minY) minY = val;
         if (val > maxY) maxY = val;
     }
+    if (minY == maxY) maxY = 1.0;
 
     HPEN hPenAxis = CreatePen(PS_SOLID, 2, RGB(100, 100, 100));
     HPEN hOldPen = (HPEN)SelectObject(hdc, hPenAxis);
@@ -162,6 +125,14 @@ void DrawData(HDC hdc, RECT& rect, const std::vector<double>& data)
     SelectObject(hdc, hOldPen);
     DeleteObject(hPenAxis);
 
+    int zeroY = (rect.bottom - margin) - (int)((0.0 - minY) / (maxY - minY) * height);
+    HPEN hPenZero = CreatePen(PS_DASH, 1, RGB(220, 70, 70));
+    hOldPen = (HPEN)SelectObject(hdc, hPenZero);
+    MoveToEx(hdc, margin, zeroY, nullptr);
+    LineTo(hdc, rect.right - margin, zeroY);
+    SelectObject(hdc, hOldPen);
+    DeleteObject(hPenZero);
+
     size_t n = data.size();
     
     HPEN hPenGraph = CreatePen(PS_SOLID, 2, RGB(0, 120, 215));
@@ -169,7 +140,7 @@ void DrawData(HDC hdc, RECT& rect, const std::vector<double>& data)
 
     for (size_t i = 0; i < n; ++i)
     {
-        double xNorm = (double)i / (n - 1);
+        double xNorm = n > 1 ? (double)i / (n - 1) : 0.5;
         double yNorm = (data[i] - minY) / (maxY - minY);
 
         int screenX = margin + (int)(xNorm * width);
@@ -184,8 +155,8 @@ void DrawData(HDC hdc, RECT& rect, const std::vector<double>& data)
         }
     }
 
+    SelectObject(hdc, hOldPen);
     DeleteObject(hPenGraph);
-    
 }
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)

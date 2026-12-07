@@ -3,84 +3,41 @@
 #include <string>
 
 HINSTANCE hInst;
+LRESULT CALLBACK WndProc(HWND, UINT, WPARAM, LPARAM);
+
 WCHAR szTitle[MAX_LOADSTRING];
-WCHAR szWindowClass[MAX_LOADSTRING];
 
-ATOM                MyRegisterClass(HINSTANCE hInstance);
-BOOL                InitInstance(HINSTANCE, int);
-LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
-INT_PTR CALLBACK    About(HWND, UINT, WPARAM, LPARAM);
-
-int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
-                     _In_opt_ HINSTANCE hPrevInstance,
-                     _In_ LPWSTR    lpCmdLine,
-                     _In_ int       nCmdShow)
-{
-    UNREFERENCED_PARAMETER(hPrevInstance);
-    UNREFERENCED_PARAMETER(lpCmdLine);
+int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
+    hInst = hInstance;
 
     LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);
-    LoadStringW(hInstance, IDC_LAB1, szWindowClass, MAX_LOADSTRING);
-    MyRegisterClass(hInstance);
-    
-    if (!InitInstance (hInstance, nCmdShow))
-    {
-        return FALSE;
-    }
 
-    HACCEL hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_LAB1));
+    WNDCLASSEXW wcex = { sizeof(wcex) };
+    wcex.lpfnWndProc = WndProc;
+    wcex.hInstance = hInstance;
+    wcex.hCursor = LoadCursor(NULL, IDC_ARROW);
+    wcex.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+    wcex.lpszClassName = L"Lab6";
+    RegisterClassExW(&wcex);
+
+    HWND hWnd = CreateWindowW(
+        L"Lab6", 
+        L"Lab6", 
+        WS_OVERLAPPEDWINDOW,
+        100, 100, 800, 600, 
+        NULL, NULL, hInstance, NULL
+    );
+
+    if(!hWnd) return FALSE;
+    ShowWindow(hWnd, nCmdShow);
+    UpdateWindow(hWnd);
 
     MSG msg;
-
-    while (GetMessage(&msg, nullptr, 0, 0))
-    {
-        if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
-        {
-            TranslateMessage(&msg);
-            DispatchMessage(&msg);
-        }
+    while (GetMessageW(&msg, NULL, 0, 0)) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
     }
-
-    return (int) msg.wParam;
-}
-
-ATOM MyRegisterClass(HINSTANCE hInstance)
-{
-    WNDCLASSEXW wcex;
-
-    wcex.cbSize = sizeof(WNDCLASSEX);
-
-    wcex.style          = CS_HREDRAW | CS_VREDRAW;
-    wcex.lpfnWndProc    = WndProc;
-    wcex.cbClsExtra     = 0;
-    wcex.cbWndExtra     = 0;
-    wcex.hInstance      = hInstance;
-    wcex.hCursor        = LoadCursor(nullptr, IDC_ARROW);
-    wcex.hbrBackground  = (HBRUSH)(COLOR_WINDOW+1);
-    wcex.lpszMenuName   = NULL;
-    wcex.lpszClassName  = szWindowClass;
-    wcex.hIcon          = LoadIcon(nullptr, IDI_APPLICATION);
-    wcex.hIconSm        = LoadIcon(nullptr, IDI_APPLICATION);
-
-    return RegisterClassExW(&wcex);
-}
-
-BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
-{
-   hInst = hInstance;
-
-   HWND hWnd = CreateWindowW(szWindowClass, szTitle, WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
-      CW_USEDEFAULT, 0, 600, 400, nullptr, nullptr, hInstance, nullptr);
-
-   if (!hWnd)
-   {
-      return FALSE;
-   }
-
-   ShowWindow(hWnd, nCmdShow);
-   UpdateWindow(hWnd);
-
-   return 1;
+    return (int)msg.wParam;
 }
 
 void LaunchProcesses(const wchar_t processName[]) {
@@ -92,7 +49,7 @@ void LaunchProcesses(const wchar_t processName[]) {
     CloseHandle(pi.hThread);
 }
 
-void SendDataToObject(HWND hWndTarget, const std::wstring& data, int id = 1) {
+void SendDataToObject(HWND hWndTarget, const std::wstring& data, int id) {
     COPYDATASTRUCT cds;
     
     if (!IsWindow(hWndTarget)) 
@@ -112,22 +69,25 @@ INT_PTR CALLBACK DlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
 
     switch (message) {  
         case WM_INITDIALOG:
-            SetDlgItemText(hDlg, 1001, _T("10"));
-            SetDlgItemText(hDlg, 1002, _T("-10"));
-            SetDlgItemText(hDlg, 1003, _T("10"));
+            SetDlgItemText(hDlg, IDC_EDIT_N, _T("10"));
+            SetDlgItemText(hDlg, IDC_EDIT_MIN, _T("-10"));
+            SetDlgItemText(hDlg, IDC_EDIT_MAX, _T("10"));
             return TRUE;
 
         case WM_COMMAND:
             if (LOWORD(wParam) == ID_BTN_OK) {
+                HANDLE hClipboardReadyEvent = CreateEventW(NULL, TRUE, FALSE, L"Local\\Object2ClipboardReadyEvent");
+                ResetEvent(hClipboardReadyEvent);
+
                 TCHAR buf[32];
                 
-                GetDlgItemText(hDlg, 1001, buf, 32); 
+                GetDlgItemText(hDlg, IDC_EDIT_N, buf, 32); 
                 n = _tstof(buf);
                 
-                GetDlgItemText(hDlg, 1002, buf, 32); 
+                GetDlgItemText(hDlg, IDC_EDIT_MIN, buf, 32); 
                 min = _tstof(buf);
                 
-                GetDlgItemText(hDlg, 1003, buf, 32); 
+                GetDlgItemText(hDlg, IDC_EDIT_MAX, buf, 32); 
                 max = _tstof(buf);
 
                 EndDialog(hDlg, ID_BTN_OK);
@@ -136,7 +96,9 @@ INT_PTR CALLBACK DlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
                 HWND hWndObject3 = FindWindow(NULL, L"Object3");
 
                 if (hWndObject2 != NULL) {
-                    SendDataToObject(hWndObject2, std::to_wstring(n) + L"\n" + std::to_wstring(min) + L"\n" + std::to_wstring(max));
+                    SendDataToObject(hWndObject2, 
+                        std::to_wstring(n) + L"\n" + std::to_wstring(min) + L"\n" + std::to_wstring(max), 
+                        1);
                 }
                 else 
                 {
@@ -144,14 +106,19 @@ INT_PTR CALLBACK DlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) 
                     ResetEvent(hReadyEvent);
                     LaunchProcesses(L"Object2.exe");
                     DWORD waitResult = WaitForSingleObject(hReadyEvent, 1000);
+                    CloseHandle(hReadyEvent);
 
                     if (waitResult == WAIT_OBJECT_0) {
                         hWndObject2 = FindWindow(NULL, L"Object2");
-                        SendDataToObject(hWndObject2, std::to_wstring(n) + L"\n" + std::to_wstring(min) + L"\n" + std::to_wstring(max));
+                        SendDataToObject(hWndObject2, 
+                            std::to_wstring(n) + L"\n" + std::to_wstring(min) + L"\n" + std::to_wstring(max), 
+                            1);
                     }
                 }
 
-                Sleep(100);
+                DWORD waitResult = WaitForSingleObject(hClipboardReadyEvent, 1000);
+                CloseHandle(hClipboardReadyEvent);
+                if(waitResult != WAIT_OBJECT_0) return FALSE;
                 
                 if(hWndObject3 == NULL) {
                     LaunchProcesses(L"Object3.exe");

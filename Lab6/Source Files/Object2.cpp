@@ -6,95 +6,53 @@
 
 HINSTANCE hInst;
 WCHAR szTitle[MAX_LOADSTRING];
-WCHAR szWindowClass[MAX_LOADSTRING];
 
 HWND hList = nullptr;
 
-ATOM                MyRegisterClass(HINSTANCE hInstance);
-BOOL                InitInstance(HINSTANCE, int);
-LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
-INT_PTR CALLBACK    About(HWND, UINT, WPARAM, LPARAM);
+LRESULT CALLBACK WndProc(HWND, UINT, WPARAM, LPARAM);
 
-int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
-                     _In_opt_ HINSTANCE hPrevInstance,
-                     _In_ LPWSTR    lpCmdLine,
-                     _In_ int       nCmdShow)
-{
-    UNREFERENCED_PARAMETER(hPrevInstance);
-    UNREFERENCED_PARAMETER(lpCmdLine);
-
+int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
+    hInst = hInstance;
+    
     INITCOMMONCONTROLSEX icex;
     icex.dwSize = sizeof(INITCOMMONCONTROLSEX);
     icex.dwICC = ICC_LISTVIEW_CLASSES;
     InitCommonControlsEx(&icex);
 
     LoadStringW(hInstance, IDS_OBJECT2_TITLE, szTitle, MAX_LOADSTRING);
-    LoadStringW(hInstance, IDC_LAB1, szWindowClass, MAX_LOADSTRING);
-    MyRegisterClass(hInstance);
     
-    if (!InitInstance (hInstance, nCmdShow))
-    {
-        return FALSE;
-    }
+    WNDCLASSEXW wcex = { sizeof(wcex) };
+    wcex.lpfnWndProc = WndProc;
+    wcex.hInstance = hInstance;
+    wcex.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    wcex.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+    wcex.lpszClassName = L"Object2";
+    RegisterClassExW(&wcex);
 
-    HACCEL hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_LAB1));
+    HWND hWnd = CreateWindowW(
+        L"Object2", 
+        szTitle, 
+        WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+        CW_USEDEFAULT, 
+        0, 600, 400, NULL, 
+        NULL, hInstance, NULL
+    );
+    if(!hWnd) return FALSE;
+    ShowWindow(hWnd, nCmdShow);
+    UpdateWindow(hWnd);
 
     MSG msg;
-
-    while (GetMessage(&msg, nullptr, 0, 0))
-    {
-        if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
-        {
-            TranslateMessage(&msg);
-            DispatchMessage(&msg);
-        }
+    while (GetMessageW(&msg, nullptr, 0, 0)) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
     }
-
-    return (int) msg.wParam;
-}
-
-ATOM MyRegisterClass(HINSTANCE hInstance)
-{
-    WNDCLASSEXW wcex;
-
-    wcex.cbSize = sizeof(WNDCLASSEX);
-
-    wcex.style          = CS_HREDRAW | CS_VREDRAW;
-    wcex.lpfnWndProc    = WndProc;
-    wcex.cbClsExtra     = 0;
-    wcex.cbWndExtra     = 0;
-    wcex.hInstance      = hInstance;
-    wcex.hCursor        = LoadCursor(nullptr, IDC_ARROW);
-    wcex.hbrBackground  = (HBRUSH)(COLOR_WINDOW+1);
-    wcex.lpszMenuName   = nullptr;
-    wcex.lpszClassName  = szWindowClass;
-    wcex.hIcon          = LoadIcon(nullptr, IDI_APPLICATION);
-    wcex.hIconSm        = LoadIcon(nullptr, IDI_APPLICATION);
-
-    return RegisterClassExW(&wcex);
-}
-
-BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
-{
-   hInst = hInstance;
-
-   HWND hWnd = CreateWindowW(szWindowClass, szTitle, WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
-      CW_USEDEFAULT, 0, 600, 400, nullptr, nullptr, hInstance, nullptr);
-
-   if (!hWnd)
-   {
-      return FALSE;
-   }
-
-   ShowWindow(hWnd, nCmdShow);
-   UpdateWindow(hWnd);
-
-   return 1;
+    return (int)msg.wParam;
 }
 
 void FillTableWithRandomData(HWND hList, int n, double min, double max)
 {
     ListView_DeleteAllItems(hList);
+    SendMessage(hList, WM_SETREDRAW, FALSE, 0);
 
     std::random_device rd;
     std::mt19937 gen(rd());
@@ -112,11 +70,14 @@ void FillTableWithRandomData(HWND hList, int n, double min, double max)
         std::wstring indexStr = std::to_wstring(i + 1);
         lvItem.pszText = (LPWSTR)indexStr.c_str();
         
-        int rowIndex = ListView_InsertItem(hList, &lvItem);
+        ListView_InsertItem(hList, &lvItem);
 
         std::wstring valueStr = std::to_wstring(randomNum);
-        ListView_SetItemText(hList, rowIndex, 1, (LPWSTR)valueStr.c_str());
+        ListView_SetItemText(hList, i, 1, (LPWSTR)valueStr.c_str());
     }
+
+    SendMessage(hList, WM_SETREDRAW, TRUE, 0);
+    InvalidateRect(hList, NULL, TRUE);
 }
 
 std::wstring PrepareDataForObject3(HWND hList)
@@ -155,11 +116,17 @@ void CopyTextToClipboard(HWND hWnd, const std::wstring& text)
         }
         CloseClipboard();
     }
+    
+    HANDLE hClipboardReadyEvent = OpenEventW(EVENT_MODIFY_STATE, FALSE, L"Local\\Object2ClipboardReadyEvent");
+    if (hClipboardReadyEvent != NULL) {
+        SetEvent(hClipboardReadyEvent);
+        CloseHandle(hClipboardReadyEvent);
+    }
 }
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-    int n = 10, min = -5.0, max = 5.0;
+    double n = 10, min = -5.0, max = 5.0;
 
     switch (message)
     {
@@ -171,13 +138,13 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                 CloseHandle(hReadyEvent);
             }
 
-            RECT rcClient;
-            GetClientRect(hWnd, &rcClient);
+            RECT rect;
+            GetClientRect(hWnd, &rect);
 
             hList = CreateWindowExW(
                 0, WC_LISTVIEWW, L"",
                 WS_CHILD | WS_VISIBLE | LVS_REPORT | LVS_EDITLABELS,
-                0, 0, rcClient.right, rcClient.bottom,
+                0, 0, rect.right, rect.bottom,
                 hWnd, (HMENU)1001, hInst, nullptr
             );
 
@@ -218,15 +185,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                     size_t secondNewLine = data.find(L'\n', firstNewLine + 1);
 
                     if (firstNewLine != std::wstring::npos && secondNewLine != std::wstring::npos) {
-                        n   = std::stod(data.substr(0, firstNewLine));
+                        n = std::stod(data.substr(0, firstNewLine));
                         min = std::stod(data.substr(firstNewLine + 1, secondNewLine - (firstNewLine + 1)));
                         max = std::stod(data.substr(secondNewLine + 1));
                     }
                     
-                    if(hList != nullptr) 
-                    {
-                        FillTableWithRandomData(hList, n, min, max);
-                    }
+                    FillTableWithRandomData(hList, n, min, max);
 
                     std::wstring dataForClipboard = PrepareDataForObject3(hList);
                     CopyTextToClipboard(hWnd, dataForClipboard);

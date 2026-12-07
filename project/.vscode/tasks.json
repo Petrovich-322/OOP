@@ -1,0 +1,30 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build 3D Renderer (MinGW)",
+      "type": "process",
+      "command": "C:\\msys64\\ucrt64\\bin\\g++.exe",
+      "args": [
+        "-std=c++17",
+        "-municode",
+        "-mwindows",
+        "-DUNICODE",
+        "-D_UNICODE",
+        "-I",
+        "${workspaceFolder}/Header Files",
+        "${workspaceFolder}/Source Files/main.cpp",
+        "${workspaceFolder}/Source Files/shapes.cpp",
+        "-o",
+        "${workspaceFolder}/main.exe",
+        "-lgdi32",
+        "-luser32"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": ["$gcc"]
+    }
+  ]
+}
