@@ -5,7 +5,10 @@
 
 Cube cube;
 Pyramid pyramid;
+Octahedron octahedron;
+Sphere sphere;
 Camera camera;
+Floor groundPlane;
 Shape3D* currentShape = &cube;
 bool isDragging = false;
 POINT previousMousePosition{};
@@ -51,6 +54,8 @@ LRESULT CALLBACK WndProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam
         switch (wParam) {
             case '1': currentShape = &cube; break;
             case '2': currentShape = &pyramid; break;
+        case '3': currentShape = &octahedron; break;
+        case '4': currentShape = &sphere; break;
             case VK_LEFT: camera.Rotate(0.0, -0.05); break;
             case VK_RIGHT: camera.Rotate(0.0, 0.05); break;
             case VK_UP: camera.Rotate(-0.05, 0.0); break;
@@ -72,16 +77,26 @@ LRESULT CALLBACK WndProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam
         PAINTSTRUCT paint;
         HDC hdc = BeginPaint(window, &paint);
         RECT client;
+        
         GetClientRect(window, &client);
+        
         const int width = client.right - client.left;
         const int height = client.bottom - client.top;
 
         HDC bufferDC = CreateCompatibleDC(hdc);
         HBITMAP bufferBitmap = CreateCompatibleBitmap(hdc, width, height);
         HGDIOBJ oldBitmap = SelectObject(bufferDC, bufferBitmap);
+        
         FillRect(bufferDC, &client, GetSysColorBrush(COLOR_WINDOW));
-        currentShape->Draw(bufferDC, width / 2, height / 2, camera);
+        if (camera.IsAbove(-175.0)) {
+            groundPlane.Draw(bufferDC, width / 2, height / 2, camera);
+            currentShape->Draw(bufferDC, width / 2, height / 2, camera);
+        } else {
+            currentShape->Draw(bufferDC, width / 2, height / 2, camera);
+            groundPlane.Draw(bufferDC, width / 2, height / 2, camera);
+        }
         BitBlt(hdc, 0, 0, width, height, bufferDC, 0, 0, SRCCOPY);
+        
         SelectObject(bufferDC, oldBitmap);
         DeleteObject(bufferBitmap);
         DeleteDC(bufferDC);
@@ -110,7 +125,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand) {
 
     if (!RegisterClassExW(&windowClass)) return 1;
     HWND window = CreateWindowW(
-        windowClass.lpszClassName, L"3D Рендер — 1: куб, 2: піраміда",
+        windowClass.lpszClassName, L"3D Рендер — 1: куб, 2: піраміда, 3: октаедр, 4: сфера",
         WS_OVERLAPPEDWINDOW, 100, 100, 800, 600,
         nullptr, nullptr, instance, nullptr);
     if (!window) return 1;
@@ -124,3 +139,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand) {
     }
     return static_cast<int>(message.wParam);
 }
+
+
+
+
+
+
+

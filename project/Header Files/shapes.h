@@ -29,6 +29,7 @@ class Camera {
         double GetAngleX() const;
         double GetAngleY() const;
         double GetDistance() const;
+        bool IsAbove(double planeY) const;
 };
 
 class Shape3D {
@@ -36,11 +37,17 @@ class Shape3D {
         std::vector<Vertex3D> vertices;
         std::vector<Edge> edges;
         std::vector<Face> faces;
+        bool doubleSided = false;
 
     public:
         virtual ~Shape3D() = default;
         void Draw(HDC hdc, int centerX, int centerY, const Camera& camera) const;
     };
+
+class Floor : public Shape3D {
+public:
+    Floor();
+};
 
 class Pyramid : public Shape3D {
     public:
@@ -51,3 +58,19 @@ class Cube : public Shape3D {
     public:
         Cube();
 };
+
+
+
+
+
+class Octahedron : public Shape3D {
+public:
+    Octahedron();
+};
+
+
+class Sphere : public Shape3D {
+public:
+    Sphere();
+};
+
