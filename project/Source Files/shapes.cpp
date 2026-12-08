@@ -84,7 +84,6 @@ void Shape3D::Draw(HDC hdc, int centerX, int centerY, const Camera& camera) cons
             orderedFaces.push_back(item);
         }
 
-        // Дальші грані малюються раніше, ближчі — поверх них.
         std::sort(orderedFaces.begin(), orderedFaces.end(),
             [](const ProjectedFace& a, const ProjectedFace& b) {
                 return a.averageZ > b.averageZ;
@@ -93,9 +92,12 @@ void Shape3D::Draw(HDC hdc, int centerX, int centerY, const Camera& camera) cons
         for (const ProjectedFace& face : orderedFaces) {
             HBRUSH brush = CreateSolidBrush(face.color);
             HPEN pen = CreatePen(PS_SOLID, 1, RGB(25, 35, 48));
+            
             HGDIOBJ oldBrush = SelectObject(hdc, brush);
-            HGDIOBJ oldPen = SelectObject(hdc, pen);
+            HGDIOBJ oldPen = SelectObject(hdc, GetStockObject(NULL_PEN));
+            
             Polygon(hdc, face.points, 3);
+            
             SelectObject(hdc, oldBrush);
             SelectObject(hdc, oldPen);
             DeleteObject(brush);
@@ -138,11 +140,11 @@ Cube::Cube() {
         {0,4},{1,5},{2,6},{3,7}
     };
     faces = {
-        {{0,1,2}, RGB(220,80,75)}, {{0,2,3}, RGB(190,55,55)},
-        {{4,6,5}, RGB(235,145,55)}, {{4,7,6}, RGB(205,115,40)},
-        {{0,4,5}, RGB(75,155,215)}, {{0,5,1}, RGB(55,125,190)},
-        {{3,2,6}, RGB(85,180,115)}, {{3,6,7}, RGB(60,150,90)},
-        {{0,3,7}, RGB(165,115,205)}, {{0,7,4}, RGB(135,85,175)},
-        {{1,5,6}, RGB(225,105,165)}, {{1,6,2}, RGB(195,75,135)}
+        {{0,1,2}, RGB(220,80,75)}, {{0,2,3}, RGB(220,80,75)},
+        {{4,6,5}, RGB(235,145,55)}, {{4,7,6}, RGB(235,145,55)},
+        {{0,4,5}, RGB(75,155,215)}, {{0,5,1}, RGB(75,155,215)},
+        {{3,2,6}, RGB(85,180,115)}, {{3,6,7}, RGB(85,180,115)},
+        {{0,3,7}, RGB(165,115,205)}, {{0,7,4}, RGB(165,115,205)},
+        {{1,5,6}, RGB(225,105,165)}, {{1,6,2}, RGB(225,105,165)}
     };
 }
