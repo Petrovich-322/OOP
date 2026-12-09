@@ -3,22 +3,6 @@
 #include <algorithm>
 #include <cmath>
 
-Camera::Camera() : angleX(0.3), angleY(0.3), distanceZ(500.0) {}
-
-void Camera::Rotate(double dx, double dy) {
-    angleX += dx;
-    angleY += dy;
-}
-
-void Camera::Zoom(double amount) {
-    distanceZ = std::max(220.0, std::min(1200.0, distanceZ + amount));
-}
-
-double Camera::GetAngleX() const { return angleX; }
-double Camera::GetAngleY() const { return angleY; }
-double Camera::GetDistance() const { return distanceZ; }
-bool Camera::IsAbove(double planeY) const { return -distanceZ * std::sin(angleX) > planeY; }
-
 void Shape3D::Draw(HDC hdc, int centerX, int centerY, const Camera& camera) const {
     struct ProjectedFace {
         POINT points[3];
@@ -36,7 +20,7 @@ void Shape3D::Draw(HDC hdc, int centerX, int centerY, const Camera& camera) cons
     std::vector<double> transformedZ(vertices.size());
     std::vector<Vertex3D> transformed(vertices.size());
 
-    for (size_t i = 0; i < vertices.size(); ++i) {
+    for (size_t i = 0; i < vertices.size(); i++) {
         const Vertex3D& vertex = vertices[i];
         const double x1 = vertex.x * cosY + vertex.z * sinY;
         const double z1 = -vertex.x * sinY + vertex.z * cosY;
@@ -58,11 +42,14 @@ void Shape3D::Draw(HDC hdc, int centerX, int centerY, const Camera& camera) cons
             const Vertex3D& a = transformed[face.v[0]];
             const Vertex3D& b = transformed[face.v[1]];
             const Vertex3D& c = transformed[face.v[2]];
+            
             const double abX = b.x - a.x, abY = b.y - a.y, abZ = b.z - a.z;
             const double acX = c.x - a.x, acY = c.y - a.y, acZ = c.z - a.z;
+            
             double nx = abY * acZ - abZ * acY;
             double ny = abZ * acX - abX * acZ;
             double nz = abX * acY - abY * acX;
+            
             const double centerX3D = (a.x + b.x + c.x) / 3.0;
             const double centerY3D = (a.y + b.y + c.y) / 3.0;
             const double centerZ3D = (a.z + b.z + c.z) / 3.0;
@@ -78,7 +65,7 @@ void Shape3D::Draw(HDC hdc, int centerX, int centerY, const Camera& camera) cons
 
             ProjectedFace item{};
             item.color = face.color;
-            for (int i = 0; i < 3; ++i) {
+            for (int i = 0; i < 3; i++) {
                 item.points[i] = projected[face.v[i]];
                 item.averageZ += transformedZ[face.v[i]] / 3.0;
             }
@@ -104,16 +91,9 @@ void Shape3D::Draw(HDC hdc, int centerX, int centerY, const Camera& camera) cons
             DeleteObject(brush);
             DeleteObject(pen);
         }
-    } else {
-        HPEN pen = CreatePen(PS_SOLID, 2, RGB(0, 102, 204));
-        HGDIOBJ oldPen = SelectObject(hdc, pen);
-        for (const Edge& edge : edges) {
-            MoveToEx(hdc, projected[edge.p1].x, projected[edge.p1].y, nullptr);
-            LineTo(hdc, projected[edge.p2].x, projected[edge.p2].y);
-        }
-        SelectObject(hdc, oldPen);
-        DeleteObject(pen);
     }
+    
+    return;
 }
 
 Floor::Floor() {
@@ -138,9 +118,6 @@ Pyramid::Pyramid() {
         {-80, -80, 80}, {80, -80, 80}, {80, -80, -80},
         {-80, -80, -80}, {0, 120, 0}
     };
-    // edges = {
-    //     {0,1},{1,2},{2,3},{3,0}, {0,4},{1,4},{2,4},{3,4}
-    // };
     faces = {
         {{0,1,4}, RGB(0,120,215)}, {{1,2,4}, RGB(0,90,180)},
         {{2,3,4}, RGB(0,60,150)}, {{3,0,4}, RGB(0,100,190)},
@@ -153,10 +130,6 @@ Cube::Cube() {
         {-100,-100,-100}, {100,-100,-100}, {100,100,-100}, {-100,100,-100},
         {-100,-100,100}, {100,-100,100}, {100,100,100}, {-100,100,100}
     };
-    // edges = {
-    //     {0,1},{1,2},{2,3},{3,0},{4,5},{5,6},{6,7},{7,4},
-    //     {0,4},{1,5},{2,6},{3,7}
-    // };
     faces = {
         {{0,1,2}, RGB(220,80,75)}, {{0,2,3}, RGB(220,80,75)},
         {{4,6,5}, RGB(235,145,55)}, {{4,7,6}, RGB(235,145,55)},
@@ -186,15 +159,16 @@ Octahedron::Octahedron() {
 }
 
 Sphere::Sphere() {
-    constexpr int latitudeBands = 8;
-    constexpr int longitudeSegments = 16;
-    constexpr double radius = 100.0;
-    constexpr double pi = 3.14159265358979323846;
+    const int latitudeBands = 16;
+    const int longitudeSegments = 32;
+    const double radius = 100.0;
+    const double pi = 3.14159265358979323846;
 
-    vertices.push_back({0.0, radius, 0.0}); // верхній полюс
-    for (int band = 1; band < latitudeBands; ++band) {
+    vertices.push_back({0.0, radius, 0.0});
+    
+    for (int band = 1; band < latitudeBands; band++) {
         const double phi = pi * band / latitudeBands;
-        for (int segment = 0; segment < longitudeSegments; ++segment) {
+        for (int segment = 0; segment < longitudeSegments; segment++) {
             const double theta = 2.0 * pi * segment / longitudeSegments;
             vertices.push_back({
                 radius * std::sin(phi) * std::cos(theta),
@@ -203,44 +177,47 @@ Sphere::Sphere() {
             });
         }
     }
+    
     const int bottomIndex = static_cast<int>(vertices.size());
-    vertices.push_back({0.0, -radius, 0.0}); // нижній полюс
+    vertices.push_back({0.0, -radius, 0.0}); 
 
     const COLORREF colors[16] = {
-        RGB(75, 150, 215), RGB(90, 165, 225),
-        RGB(65, 135, 200), RGB(110, 180, 230),
-        RGB(80, 155, 220), RGB(60, 130, 195),
-        RGB(100, 170, 220), RGB(70, 145, 210),
-        RGB(85, 155, 225), RGB(75, 145, 210),
-        RGB(65, 135, 200), RGB(90, 165, 225),
-        RGB(75, 150, 215), RGB(80, 155, 220),
-        RGB(60, 130, 195), RGB(100, 170, 220)
+        RGB(230, 45, 55),   RGB(245, 115, 35),
+        RGB(255, 205, 35),  RGB(155, 210, 45),
+        RGB(45, 175, 80),   RGB(20, 155, 135),
+        RGB(30, 190, 205),  RGB(40, 135, 225),
+        RGB(45, 80, 200),   RGB(105, 70, 205),
+        RGB(155, 65, 195),  RGB(205, 55, 165),
+        RGB(245, 90, 135),  RGB(250, 155, 65),
+        RGB(110, 185, 70),  RGB(65, 165, 220)
     };
 
     const int firstRing = 1;
-    for (int segment = 0; segment < longitudeSegments; ++segment) {
+    for (int segment = 0; segment < longitudeSegments; segment++) {
         const int next = (segment + 1) % longitudeSegments;
         faces.push_back({{0, firstRing + segment, firstRing + next}, colors[0]});
     }
 
-    for (int band = 0; band < latitudeBands - 2; ++band) {
+    for (int band = 0; band < latitudeBands - 2; band++) {
         const int upper = firstRing + band * longitudeSegments;
         const int lower = upper + longitudeSegments;
-        for (int segment = 0; segment < longitudeSegments; ++segment) {
+        for (int segment = 0; segment < longitudeSegments; segment++) {
             const int next = (segment + 1) % longitudeSegments;
             const int a = upper + segment;
             const int b = upper + next;
             const int c = lower + next;
             const int d = lower + segment;
-            const COLORREF color = colors[(segment % 16 + band % 16)/2+1];
+            const COLORREF color = colors[(segment + band) % 16];
             faces.push_back({{a, d, c}, color});
             faces.push_back({{a, c, b}, color});
         }
     }
 
     const int lastRing = firstRing + (latitudeBands - 2) * longitudeSegments;
-    for (int segment = 0; segment < longitudeSegments; ++segment) {
+    for (int segment = 0; segment < longitudeSegments; segment++) {
         const int next = (segment + 1) % longitudeSegments;
         faces.push_back({{bottomIndex, lastRing + next, lastRing + segment}, colors[0]});
     }
 }
+
+

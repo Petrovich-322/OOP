@@ -2,6 +2,7 @@
 
 #include <windows.h>
 #include <vector>
+#include "camera.h"
 
 struct Vertex3D {
     double x, y, z;
@@ -14,22 +15,6 @@ struct Edge {
 struct Face {
     int v[3];
     COLORREF color;
-};
-
-class Camera {
-    private:
-        double angleX;
-        double angleY;
-        double distanceZ;
-
-    public:
-        Camera();
-        void Rotate(double dx, double dy);
-        void Zoom(double amount);
-        double GetAngleX() const;
-        double GetAngleY() const;
-        double GetDistance() const;
-        bool IsAbove(double planeY) const;
 };
 
 class Shape3D {
@@ -45,8 +30,8 @@ class Shape3D {
     };
 
 class Floor : public Shape3D {
-public:
-    Floor();
+    public:
+        Floor();
 };
 
 class Pyramid : public Shape3D {
@@ -59,18 +44,14 @@ class Cube : public Shape3D {
         Cube();
 };
 
-
-
-
-
 class Octahedron : public Shape3D {
-public:
-    Octahedron();
+    public:
+        Octahedron();
 };
 
 
 class Sphere : public Shape3D {
-public:
-    Sphere();
+    public:
+        Sphere();
 };
 
