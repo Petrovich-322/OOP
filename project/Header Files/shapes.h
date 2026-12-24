@@ -8,10 +8,6 @@ struct Vertex3D {
     double x, y, z;
 };
 
-struct Edge {
-    int p1, p2;
-};
-
 struct Face {
     int v[3];
     COLORREF color;
@@ -20,7 +16,6 @@ struct Face {
 class Shape3D {
     protected:
         std::vector<Vertex3D> vertices;
-        std::vector<Edge> edges;
         std::vector<Face> faces;
         bool doubleSided = false;
 

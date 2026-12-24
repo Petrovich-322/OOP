@@ -24,22 +24,27 @@ void VIEWER::onKeyDown(HWND hWnd, WPARAM wParam, LPARAM lParam) {
         case '2': currentShape = &pyramid; break;
         case '3': currentShape = &octahedron; break;
         case '4': currentShape = &sphere; break;
+        
         case VK_LEFT: camera.Rotate(0.0, -0.05); break;
         case VK_RIGHT: camera.Rotate(0.0, 0.05); break;
         case VK_UP: camera.Rotate(-0.05, 0.0); break;
         case VK_DOWN: camera.Rotate(0.05, 0.0); break;
+        
         case VK_ADD:
-        case VK_OEM_PLUS: camera.Zoom(-20.0); break;
-        case VK_SUBTRACT:
-        case VK_OEM_MINUS: camera.Zoom(20.0); break;
+            case VK_OEM_PLUS: camera.Zoom(-20.0); break;
+            case VK_SUBTRACT:
+                case VK_OEM_MINUS: camera.Zoom(20.0); break;
+
         default: return;
     }
+
     InvalidateRect(hWnd, nullptr, FALSE);
 }
 
 void VIEWER::onLButtonDown(HWND hWnd, WPARAM wParam, LPARAM lParam) {
     isDragging = true;
     previousMousePosition = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+    
     SetCapture(hWnd);
     SetCursor(LoadCursorW(nullptr, IDC_SIZEALL));
 }
@@ -49,6 +54,7 @@ void VIEWER::onMouseMove(HWND hWnd, WPARAM wParam, LPARAM lParam) {
         const POINT currentPosition{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
         const int deltaX = currentPosition.x - previousMousePosition.x;
         const int deltaY = currentPosition.y - previousMousePosition.y;
+        
         camera.Rotate(-deltaY * 0.01, -deltaX * 0.01);
         previousMousePosition = currentPosition;
         InvalidateRect(hWnd, nullptr, FALSE);
@@ -69,7 +75,9 @@ void VIEWER::onPaint(HWND hWnd) {
     PAINTSTRUCT paint;
     HDC hdc = BeginPaint(hWnd, &paint);
     RECT client;
+    
     GetClientRect(hWnd, &client);
+    
     const int width = client.right - client.left;
     const int height = client.bottom - client.top;
 
@@ -96,7 +104,7 @@ void VIEWER::onPaint(HWND hWnd) {
 
 void VIEWER::onMouseWheel(HWND hWnd, WPARAM wParam, LPARAM lParam) {
     const int delta = GET_WHEEL_DELTA_WPARAM(wParam);
-    camera.Zoom(-static_cast<double>(delta) / WHEEL_DELTA * 25.0);
+    camera.Zoom(-delta / WHEEL_DELTA * 25.0);
     InvalidateRect(hWnd, nullptr, FALSE);
 }
 

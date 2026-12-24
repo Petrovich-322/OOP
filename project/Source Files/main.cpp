@@ -1,5 +1,3 @@
-#include <windows.h>
-
 #include "viewer.h"
 
 LRESULT CALLBACK WndProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {

@@ -17,21 +17,22 @@ void Shape3D::Draw(HDC hdc, int centerX, int centerY, const Camera& camera) cons
     const double cosY = std::cos(angleY), sinY = std::sin(angleY);
 
     std::vector<POINT> projected(vertices.size());
-    std::vector<double> transformedZ(vertices.size());
     std::vector<Vertex3D> transformed(vertices.size());
 
     for (size_t i = 0; i < vertices.size(); i++) {
         const Vertex3D& vertex = vertices[i];
+        
         const double x1 = vertex.x * cosY + vertex.z * sinY;
         const double z1 = -vertex.x * sinY + vertex.z * cosY;
+        
         const double y2 = vertex.y * cosX - z1 * sinX;
         const double z2 = vertex.y * sinX + z1 * cosX;
+
         const double cameraZ = std::max(1.0, z2 + distanceZ);
 
-        transformedZ[i] = z2;
         transformed[i] = {x1, y2, z2};
-        projected[i].x = centerX + static_cast<LONG>(x1 * 400.0 / cameraZ);
-        projected[i].y = centerY - static_cast<LONG>(y2 * 400.0 / cameraZ);
+        projected[i].x = centerX + x1 * 400.0 / cameraZ;
+        projected[i].y = centerY - y2 * 400.0 / cameraZ;
     }
 
     if (!faces.empty()) {
@@ -43,17 +44,19 @@ void Shape3D::Draw(HDC hdc, int centerX, int centerY, const Camera& camera) cons
             const Vertex3D& b = transformed[face.v[1]];
             const Vertex3D& c = transformed[face.v[2]];
             
+            //вектори ab, ac
             const double abX = b.x - a.x, abY = b.y - a.y, abZ = b.z - a.z;
             const double acX = c.x - a.x, acY = c.y - a.y, acZ = c.z - a.z;
-            
+            //нормаль до площини грані
             double nx = abY * acZ - abZ * acY;
             double ny = abZ * acX - abX * acZ;
             double nz = abX * acY - abY * acX;
-            
+        
             const double centerX3D = (a.x + b.x + c.x) / 3.0;
             const double centerY3D = (a.y + b.y + c.y) / 3.0;
             const double centerZ3D = (a.z + b.z + c.z) / 3.0;
-
+            
+            //скалярний добуток
             if (nx * centerX3D + ny * centerY3D + nz * centerZ3D < 0.0) {
                 nx = -nx; ny = -ny; nz = -nz;
             }
@@ -61,13 +64,14 @@ void Shape3D::Draw(HDC hdc, int centerX, int centerY, const Camera& camera) cons
             const double toCameraX = -centerX3D;
             const double toCameraY = -centerY3D;
             const double toCameraZ = -distanceZ - centerZ3D;
+            
             if (!doubleSided && nx * toCameraX + ny * toCameraY + nz * toCameraZ <= 0.0) continue;
 
             ProjectedFace item{};
             item.color = face.color;
             for (int i = 0; i < 3; i++) {
                 item.points[i] = projected[face.v[i]];
-                item.averageZ += transformedZ[face.v[i]] / 3.0;
+                item.averageZ += transformed[face.v[i]].z / 3.0;
             }
             orderedFaces.push_back(item);
         }
@@ -159,8 +163,8 @@ Octahedron::Octahedron() {
 }
 
 Sphere::Sphere() {
-    const int latitudeBands = 16;
-    const int longitudeSegments = 32;
+    const int latitudeBands = 32;
+    const int longitudeSegments = 64;
     const double radius = 100.0;
     const double pi = 3.14159265358979323846;
 
@@ -178,7 +182,7 @@ Sphere::Sphere() {
         }
     }
     
-    const int bottomIndex = static_cast<int>(vertices.size());
+    const int bottomIndex = vertices.size();
     vertices.push_back({0.0, -radius, 0.0}); 
 
     const COLORREF colors[16] = {
@@ -210,7 +214,7 @@ Sphere::Sphere() {
             const COLORREF color = colors[(segment + band) % 16];
             faces.push_back({{a, d, c}, color});
             faces.push_back({{a, c, b}, color});
-        }
+        }  
     }
 
     const int lastRing = firstRing + (latitudeBands - 2) * longitudeSegments;
